@@ -277,7 +277,8 @@ class JournalRepository {
                     !isInsulin -> false
                     preserveCurveSnapshot -> existing?.insulinCurveWasApproximated ?: true
                     else -> resolvedCurve?.approximated ?: true
-                }
+                },
+                bolusType = if (isInsulin) input.bolusType?.storageValue else null
             )
             if (activityBackfill != null && existing != null &&
                 entity.copy(updatedAt = existing.updatedAt) == existing
@@ -1057,7 +1058,8 @@ private fun JournalEntryEntity.toModel(): JournalEntry {
         insulinCurveModelVersion = insulinCurveModelVersion,
         insulinCurveEvidence = insulinCurveEvidence?.let { JournalCurveEvidence.fromStorage(it) },
         insulinBodyWeightKg = insulinBodyWeightKg,
-        insulinCurveWasApproximated = insulinCurveWasApproximated
+        insulinCurveWasApproximated = insulinCurveWasApproximated,
+        bolusType = JournalBolusType.fromStorage(bolusType)
     )
 }
 

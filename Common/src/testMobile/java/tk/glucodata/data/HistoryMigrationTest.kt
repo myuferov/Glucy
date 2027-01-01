@@ -302,6 +302,27 @@ class HistoryMigrationTest {
         migrated.close()
     }
 
+    @Test
+    fun v32JournalEntriesSurviveMigrationToCurrentWithNullBolusType() {
+        helper.createDatabase(DB_NAME, 32).use { db ->
+            db.execSQL(
+                "INSERT INTO journal_entries " +
+                    "(id, timestamp, entryType, title, amount, source, createdAt, updatedAt) " +
+                    "VALUES (1, 1000, 'insulin', 'Rapid', 4.0, 'manual', 1, 2)"
+            )
+        }
+
+        val migrated = helper.runMigrationsAndValidate(DB_NAME, HISTORY_DATABASE_VERSION, true, *HistoryDatabase.ALL_MIGRATIONS)
+
+        migrated.query("SELECT id, entryType, amount, bolusType FROM journal_entries WHERE id = 1").use { cursor ->
+            assertTrue("entry survived v32 to current", cursor.moveToFirst())
+            assertEquals("insulin", cursor.getString(1))
+            assertEquals(4.0, cursor.getDouble(2), 0.001)
+            assertTrue("existing entries start with null bolusType", cursor.isNull(3))
+        }
+        migrated.close()
+    }
+
     private companion object {
         const val DB_NAME = "history-migration-test.db"
     }

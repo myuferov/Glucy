@@ -99,7 +99,9 @@ object JournalTreatmentTransfer {
                         .put("amount", dose.toDouble())
                         .put("notes", mergedNotes("Basal injection: $insulinName $dose U", entry.note))
                 } else {
-                    json.put("eventType", "Correction Bolus")
+                    val bolusType = if (isBasal) null else JournalBolusType.fromStorage(entry.bolusType)
+                    val eventType = if (bolusType == JournalBolusType.MEAL) "Meal Bolus" else "Correction Bolus"
+                    json.put("eventType", eventType)
                         .put("insulin", units.toDouble())
                         .put("notes", mergedNotes(if (isBasal) "Long-Acting" else "Rapid-Acting", entry.note))
                 }
@@ -172,11 +174,21 @@ object JournalTreatmentTransfer {
 
     internal fun isNightscoutBasalInjection(
         recordedProfile: String?,
-        preset: JournalInsulinPresetEntity?
+        presetCurveProfileId: String?,
+        countsTowardIob: Boolean?
     ): Boolean = isBasalProfile(recordedProfile)
-        ?: isBasalProfile(preset?.curveProfileId)
+        ?: isBasalProfile(presetCurveProfileId)
         // Custom and older presets may have no recorded insulin profile.
-        ?: (preset?.countsTowardIob == false)
+        ?: (countsTowardIob == false)
+
+    internal fun isNightscoutBasalInjection(
+        recordedProfile: String?,
+        preset: JournalInsulinPresetEntity?
+    ): Boolean = isNightscoutBasalInjection(
+        recordedProfile = recordedProfile,
+        presetCurveProfileId = preset?.curveProfileId,
+        countsTowardIob = preset?.countsTowardIob
+    )
 
     private fun isBasalProfile(profileId: String?): Boolean? =
         when (JournalBuiltInCurveProfile.fromStorage(profileId)) {
@@ -306,6 +318,17 @@ object JournalTreatmentTransfer {
             ?: treatment.optPositiveFloat("amount").takeIf { explicitType == JournalEntryType.INSULIN }
         if (insulin != null) {
             val preset = chooseInsulinPreset(insulinPresets, treatment, source)
+            val isBasal = treatment.optBoolean("isBasalInsulin", false) ||
+                preset?.let { isBasalProfile(it.curveProfileId) ?: !it.countsTowardIob } == true
+            val bolusType = if (isBasal) {
+                null
+            } else {
+                treatment.optJournalBolusType() ?: when (eventKey) {
+                    "meal bolus" -> JournalBolusType.MEAL
+                    "correction bolus" -> JournalBolusType.CORRECTION
+                    else -> null
+                }
+            }
             inputs.add(
                 JournalEntryInput(
                     timestamp = safeTimestamp,
@@ -321,6 +344,7 @@ object JournalTreatmentTransfer {
                     sourceRecordId = sourceRecordId(sourcePrefix, baseId, SOURCE_KIND_INSULIN),
                     nsRemoteId = nightscoutRemoteId,
                     originSource = originSource,
+                    bolusType = bolusType,
                 )
             )
         }
@@ -604,6 +628,11 @@ object JournalTreatmentTransfer {
     private fun JSONObject.optJournalIntensity(): JournalIntensity? {
         val value = optNonBlankString("intensity")?.lowercase(Locale.US) ?: return null
         return JournalIntensity.fromStorage(value)
+    }
+
+    private fun JSONObject.optJournalBolusType(): JournalBolusType? {
+        val value = optNonBlankString("bolusType")?.lowercase(Locale.US) ?: return null
+        return JournalBolusType.fromStorage(value)
     }
 
     private fun nightscoutDisplayGlucose(mgdl: Float, useMmol: Boolean): Double =

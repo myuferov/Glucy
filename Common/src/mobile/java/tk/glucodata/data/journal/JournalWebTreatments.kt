@@ -65,7 +65,8 @@ internal object JournalWebTreatments {
             null -> JournalEntryType.entries
             "Note" -> listOf(JournalEntryType.NOTE, JournalEntryType.INSULIN) // Basal injections are Notes.
             "Correction Bolus" -> listOf(JournalEntryType.INSULIN)
-            "Carb Correction", "Meal Bolus" -> listOf(JournalEntryType.CARBS)
+            "Carb Correction" -> listOf(JournalEntryType.CARBS)
+            "Meal Bolus" -> listOf(JournalEntryType.CARBS, JournalEntryType.INSULIN)
             "BG Check" -> listOf(JournalEntryType.FINGERSTICK)
             "Exercise" -> listOf(JournalEntryType.ACTIVITY)
             "Temp Basal" -> listOf(JournalEntryType.TEMP_BASAL)

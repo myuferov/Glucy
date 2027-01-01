@@ -118,4 +118,21 @@ class JournalWebTreatmentsTests {
         val bytes = ByteArray(response.remaining()).also { response.get(it) }
         assertTrue(JSONArray(bytes.toString(Charsets.UTF_8)).getJSONObject(0).getString("notes").contains("測試 💉"))
     }
+
+    @Test
+    fun mealBolusCandidatesIncludeBothCarbsAndInsulinAndMatchMealInsulin() {
+        val mealQuery = query().copy(eventType = "Meal Bolus")
+        assertEquals(listOf("carbs", "insulin"), JournalWebTreatments.candidateTypes(mealQuery))
+        assertEquals(listOf("insulin"), JournalWebTreatments.candidateTypes(mealQuery.copy(insulin = true)))
+
+        val mealDocument = JournalWebTreatments.document(
+            entry().copy(bolusType = JournalBolusType.MEAL.storageValue),
+            null,
+            null,
+            false,
+            true
+        )!!
+        assertEquals("Meal Bolus", mealDocument.getString("eventType"))
+        assertTrue(JournalWebTreatments.matches(mealDocument, mealQuery))
+    }
 }

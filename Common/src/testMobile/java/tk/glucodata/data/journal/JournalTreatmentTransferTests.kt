@@ -507,4 +507,53 @@ class JournalTreatmentTransferTests {
         assertFalse(JournalTreatmentTransfer.isAapsSenderOnlyNote("xDrip"))
         assertFalse(JournalTreatmentTransfer.isAapsSenderOnlyNote(null))
     }
+
+    @Test
+    fun mealAndCorrectionBolusTypesRoundTripThroughNightscout() {
+        val mealEntry = journalEntry(JournalEntryType.INSULIN).copy(
+            amount = 4f,
+            bolusType = JournalBolusType.MEAL.storageValue
+        )
+        val mealDocument = JournalTreatmentTransfer.buildNightscoutTreatmentJson(mealEntry, null, null, useMmol = false)!!
+        assertEquals("Meal Bolus", mealDocument.getString("eventType"))
+        assertEquals(JournalBolusType.MEAL, parseNightscout(mealDocument).bolusType)
+
+        val correctionEntry = journalEntry(JournalEntryType.INSULIN).copy(
+            amount = 2f,
+            bolusType = JournalBolusType.CORRECTION.storageValue
+        )
+        val correctionDocument = JournalTreatmentTransfer.buildNightscoutTreatmentJson(correctionEntry, null, null, useMmol = false)!!
+        assertEquals("Correction Bolus", correctionDocument.getString("eventType"))
+        assertEquals(JournalBolusType.CORRECTION, parseNightscout(correctionDocument).bolusType)
+
+        val legacyEntry = journalEntry(JournalEntryType.INSULIN).copy(amount = 1.5f, bolusType = null)
+        val legacyDocument = JournalTreatmentTransfer.buildNightscoutTreatmentJson(legacyEntry, null, null, useMmol = false)!!
+        assertEquals("Correction Bolus", legacyDocument.getString("eventType"))
+
+        val basalEntry = journalEntry(JournalEntryType.INSULIN).copy(
+            title = "Tresiba",
+            amount = 12f,
+            insulinCurveProfileId = JournalBuiltInCurveProfile.DEGLUDEC.storageValue,
+            bolusType = JournalBolusType.MEAL.storageValue
+        )
+        val basalDocument = JournalTreatmentTransfer.buildNightscoutTreatmentJson(basalEntry, null, null, useMmol = false)!!
+        assertEquals("Note", basalDocument.getString("eventType"))
+        assertEquals(null, parseNightscout(basalDocument).bolusType)
+
+        val combined = JSONObject()
+            .put("_id", "combined-meal-bolus")
+            .put("date", 1_786_794_604_000L)
+            .put("eventType", "Meal Bolus")
+            .put("carbs", 35)
+            .put("insulin", 5)
+        val parsedCombined = JournalTreatmentTransfer.parseTreatment(
+            treatment = combined,
+            source = JournalEntrySource.NIGHTSCOUT,
+            sourcePrefix = "nightscout:test",
+            insulinPresets = emptyList(),
+            stringResource = { "Journal entry" }
+        )!!
+        val insulinInput = parsedCombined.inputs.single { it.type == JournalEntryType.INSULIN }
+        assertEquals(JournalBolusType.MEAL, insulinInput.bolusType)
+    }
 }

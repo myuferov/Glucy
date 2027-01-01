@@ -168,4 +168,14 @@ class HistoryDatabaseSafetyTests {
         assertFalse(source.contains("DROP TABLE clone_journal_tombstones"))
         assertFalse(source.contains("DROP TABLE journal_entries"))
     }
+
+    @Test
+    fun bolusTypeMigrationIsRegisteredAndAdditive() {
+        val source = historyDatabaseSource()
+
+        assertTrue(source.contains("Migration(32, 33)"))
+        assertTrue(source.contains("MIGRATION_32_33"))
+        assertTrue(source.contains("ALTER TABLE journal_entries ADD COLUMN bolusType TEXT"))
+        assertFalse(source.contains("DROP TABLE journal_entries"))
+    }
 }

@@ -54,6 +54,17 @@ enum class JournalIntensity(val storageValue: String) {
     }
 }
 
+enum class JournalBolusType(val storageValue: String) {
+    MEAL("meal"),
+    CORRECTION("correction");
+
+    companion object {
+        fun fromStorage(value: String?): JournalBolusType? {
+            return entries.firstOrNull { it.storageValue == value }
+        }
+    }
+}
+
 enum class JournalEntrySource(val storageValue: String) {
     MANUAL("manual"),
     HEALTH_CONNECT("health_connect"),
@@ -105,6 +116,7 @@ data class JournalEntry(
     val systolicMmHg: Int? = null,
     val diastolicMmHg: Int? = null,
     val pulseBpm: Int? = null,
+    val bolusType: JournalBolusType? = null,
 )
 
 data class JournalEntryInput(
@@ -132,6 +144,7 @@ data class JournalEntryInput(
     val foodUses: List<JournalFoodUse> = emptyList(),
     /** All meal items, including snapshots/unfinished items excluded from usage recording. */
     val foodItemCount: Int = foodUses.size,
+    val bolusType: JournalBolusType? = null,
 )
 
 /**

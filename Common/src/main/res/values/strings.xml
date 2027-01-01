@@ -4187,4 +4187,6 @@ Pressing OK will generate a connection on this phone and display a QR code that 
     <string name="glucifer_journal_clear_title">Clear Home Assistant journal?</string>
     <string name="glucifer_journal_clear_body">Stops journal sync and clears journal entries in Home Assistant after the next successful connection. Entries in Glucy stay.</string>
     <string name="glucifer_journal_clear_action">Clear and stop sync</string>
+    <string name="journal_bolus_type_meal">Meal</string>
+    <string name="journal_bolus_type_correction">Correction</string>
 </resources>
